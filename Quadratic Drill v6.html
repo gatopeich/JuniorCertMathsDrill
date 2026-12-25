@@ -908,10 +908,23 @@ $('again').addEventListener('click', () => {
 function buildShareUrl(seed, types, n) {
   const base = location.href.split('?')[0].split('#')[0];
   const params = new URLSearchParams();
-  params.set('seed', seed);
+  params.set('seed', encodeSeed(seed, types));
   params.set('n', n);
-  params.set('types', types.join(','));
   return base + '?' + params.toString();
+}
+function encodeSeed(seed, types) {
+  return `${seed}~${types.join(',')}`;
+}
+function decodeSeed(value) {
+  const separator = value.lastIndexOf('~');
+  if (separator < 0) return { seed: value, types: null };
+  const encodedTypes = value.slice(separator + 1);
+  const types = encodedTypes ? encodedTypes.split(',') : [];
+  const validTypes = new Set(typeBtns.map(btn => btn.dataset.type));
+  if (types.every(type => validTypes.has(type))) {
+    return { seed: value.slice(0, separator), types };
+  }
+  return { seed: value, types: null };
 }
 function pageUrl() {
   return location.href.split('?')[0].split('#')[0];
@@ -923,9 +936,8 @@ function elapsedMs() {
 function updateProgressUrl() {
   if (state.suppressUrl) return;
   const params = new URLSearchParams();
-  params.set('seed', state.seed || $('seedInput').value.trim());
+  params.set('seed', encodeSeed(state.seed || $('seedInput').value.trim(), state.selectedTypes));
   params.set('n', state.total);
-  params.set('types', state.selectedTypes.join(','));
   params.set('p', Math.min(state.i, state.total - 1));
   if (state.history.length) {
     params.set('a', state.history.map(h =>
@@ -940,9 +952,8 @@ function updateProgressUrl() {
 function updateSetupUrl() {
   const params = new URLSearchParams();
   const seed = $('seedInput').value.trim();
-  if (seed) params.set('seed', seed);
+  params.set('seed', encodeSeed(seed, state.selectedTypes));
   params.set('n', '10');
-  params.set('types', state.selectedTypes.join(','));
   history.replaceState(null, '', `${pageUrl()}?${params}`);
 }
 async function shareResults(url) {
@@ -1019,11 +1030,13 @@ $('seedCopy').addEventListener('click', () => {
 /* ---------- read query params on load ---------- */
 (function initFromQuery() {
   const params = new URLSearchParams(location.search);
-  const seed = params.get('seed');
+  const encoded = params.get('seed') || '';
+  const decoded = decodeSeed(encoded);
+  const seed = decoded.seed;
   const n = parseInt(params.get('n'), 10);
-  const types = params.get('types');
+  const types = decoded.types ?? (params.has('types') ? params.get('types').split(',').filter(Boolean) : null);
   if (types) {
-    const wanted = new Set(types.split(',').map(s => s.trim()).filter(Boolean));
+    const wanted = new Set(types);
     typeBtns.forEach(b => {
       const on = wanted.has(b.dataset.type);
       b.classList.toggle('on', on);
