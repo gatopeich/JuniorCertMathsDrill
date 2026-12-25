@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quadratic Sign Drill — Junior Cert Edition</title>
+<style>
+  :root{
+    --bg:#f4f1ff; --card:#ffffff; --ink:#1c1830; --muted:#6b6488;
+    --accent:#6d4aff; --accent-dark:#4b2fd6; --ok:#128a55; --ok-bg:#e6f7ee;
+    --bad:#c62828; --bad-bg:#fdeaea; --line:#e2ddf5;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; padding:24px 16px 64px;
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg); color:var(--ink);
+  }
+  .wrap{max-width:860px;margin:0 auto}
+  h1{font-size:clamp(1.5rem,4vw,2.2rem);margin:0 0 4px}
+  .sub{color:var(--muted);margin:0 0 20px;font-size:.95rem}
+
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 6px 24px rgba(109,74,255,.08)}
+
+  /* setup */
+  .setup h2{font-size:1rem;margin:18px 0 8px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;font-size:.74rem}
+  .setup h2:first-of-type{margin-top:4px}
+  .types{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+  .type{
+    cursor:pointer;border:2px solid var(--line);border-radius:12px;padding:12px 14px;background:#fbfaff;
+    display:flex;gap:12px;align-items:flex-start;transition:.15s;
+  }
+  .type:hover{border-color:#b9a6ff}
+  .type.on{border-color:var(--accent);background:#f3efff}
+  .type .tick{flex:0 0 auto;width:20px;height:20px;border-radius:6px;border:2px solid #cfc4f5;margin-top:2px;display:grid;place-items:center;font-size:.75rem;color:#fff;font-weight:800}
+  .type.on .tick{background:var(--accent);border-color:var(--accent)}
+  .type .name{font-weight:700;font-size:.92rem}
+  .type .desc{font-size:.78rem;color:var(--muted);margin-top:2px;line-height:1.35}
+
+  .modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:8px}
+  .mode{
+    cursor:pointer;border:2px solid var(--line);border-radius:14px;padding:16px 14px;text-align:left;
+    background:#fbfaff;transition:.15s;
+  }
+  .mode:hover{border-color:var(--accent);transform:translateY(-2px)}
+  .mode .n{font-size:1.8rem;font-weight:800;color:var(--accent);line-height:1}
+  .mode .l{font-weight:700;margin-top:6px}
+  .mode .d{font-size:.8rem;color:var(--muted);margin-top:2px}
+  .mode:disabled{opacity:.4;cursor:not-allowed;transform:none;border-color:var(--line)}
+  .warn{color:var(--bad);font-size:.82rem;margin-top:10px;display:none}
+  .warn.show{display:block}
+
+  /* seed bar */
+  .seedbar{
+    margin-top:18px;border-top:1px solid var(--line);padding-top:14px;
+    display:flex;flex-wrap:wrap;gap:10px;align-items:center;
+  }
+  .seedbar label{font-size:.8rem;color:var(--muted);margin-right:2px}
+  .seedbar input{
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.9rem;
+    border:2px solid var(--line);border-radius:10px;padding:8px 12px;width:170px;background:#fbfaff;color:var(--ink);
+  }
+  .seedbar input:focus{outline:none;border-color:var(--accent)}
+  .seedbtn{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:.82rem;font-weight:700;cursor:pointer;color:var(--accent-dark)}
+  .seedbtn:hover{border-color:var(--accent);background:#f7f4ff}
+  .seednote{font-size:.75rem;color:var(--muted);width:100%}
+
+  /* game */
+  .topbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
+  .stats{display:flex;gap:10px;flex-wrap:wrap}
+  .stat{background:#f7f5ff;border:1px solid var(--line);border-radius:10px;padding:6px 12px;font-size:.82rem;color:var(--muted)}
+  .stat b{display:block;font-size:1.05rem;color:var(--ink)}
+  .stat b.ticking{font-variant-numeric:tabular-nums}
+  .streak.hot b{color:#e8590c}
+  .quit{background:none;border:1px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer;color:var(--muted);font-size:.82rem}
+  .quit:hover{border-color:var(--bad);color:var(--bad)}
+
+  .progress{height:8px;background:#ece7ff;border-radius:99px;overflow:hidden;margin-bottom:18px}
+  .progress > i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),#9b7bff);transition:width .3s}
+
+  .qcard{border-radius:14px;padding:20px;background:#fbfaff;border:1px solid var(--line)}
+  .qhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px}
+  .chip{font-size:.78rem;font-weight:700;color:var(--accent-dark);background:#efeaff;padding:4px 12px;border-radius:99px}
+  .qnum{font-size:.8rem;color:var(--muted)}
+  .qtime{font-size:.8rem;color:var(--muted);font-variant-numeric:tabular-nums}
+  .expr{
+    font-size:clamp(1.5rem,4.6vw,2.2rem);font-weight:800;letter-spacing:.5px;text-align:center;
+    padding:22px 10px;background:#fff;border-radius:12px;border:1px solid var(--line);margin-bottom:6px;
+    font-variant-numeric:tabular-nums;line-height:1.3;
+  }
+  .expr sub{font-size:.6em;font-weight:700}
+  .expr sup{font-size:.65em}
+  .frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;font-size:.85em;line-height:1.1;margin:0 2px}
+  .frac .top{border-bottom:2px solid currentColor;padding:0 4px}
+  .frac .bot{padding:0 4px}
+  .arrow{text-align:center;color:var(--accent);font-size:1.4rem;line-height:1;margin:6px 0}
+  .prompt{text-align:center;color:var(--muted);font-size:.85rem;margin-top:4px}
+
+  .choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-top:18px}
+  .choice{
+    text-align:left;cursor:pointer;border:2px solid var(--line);border-radius:12px;padding:14px 16px;background:#fff;
+    font-size:1.12rem;font-weight:600;transition:.12s;display:flex;align-items:center;gap:12px;
+    font-variant-numeric:tabular-nums;
+  }
+  .choice:hover:not(:disabled){border-color:var(--accent);background:#faf8ff}
+  .choice .key{flex:0 0 auto;width:26px;height:26px;border-radius:8px;background:#efeaff;color:var(--accent-dark);font-size:.8rem;font-weight:800;display:grid;place-items:center}
+  .choice:disabled{cursor:default}
+  .choice.correct{border-color:var(--ok);background:var(--ok-bg)}
+  .choice.correct .key{background:var(--ok);color:#fff}
+  .choice.wrong{border-color:var(--bad);background:var(--bad-bg)}
+  .choice.wrong .key{background:var(--bad);color:#fff}
+  .choice sub{font-size:.65em}
+  .choice sup{font-size:.68em}
+
+  .hintrow{margin-top:16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .hintbtn{background:#fff5d6;border:1px solid #e6cf85;color:#7a5a00;border-radius:10px;padding:9px 14px;font-size:.85rem;font-weight:700;cursor:pointer}
+  .hintbtn:hover{background:#ffefc2}
+  .hintbtn:disabled{opacity:.45;cursor:not-allowed}
+  .hintbox{margin-top:12px;background:#fffbea;border:1px solid #ecd98f;border-radius:12px;padding:14px 16px;font-size:.95rem;line-height:1.6;display:none}
+  .hintbox.show{display:block}
+  .hintbox .note{font-size:.82rem;color:var(--muted)}
+
+  .feedback{margin-top:16px;border-radius:12px;padding:14px 16px;font-size:.92rem;line-height:1.5;display:none}
+  .feedback.show{display:block}
+  .feedback.good{background:var(--ok-bg);border:1px solid #b6e5cc}
+  .feedback.oops{background:var(--bad-bg);border:1px solid #f4c2c2}
+  .feedback b{display:inline-block;margin-bottom:4px}
+  .feedback .why{color:#33304a;font-size:.9rem}
+  .nextbtn{
+    display:none;margin-top:14px;width:100%;border:none;border-radius:12px;background:var(--accent);color:#fff;
+    font-size:1rem;font-weight:700;padding:14px;cursor:pointer;
+  }
+  .nextbtn:hover{background:var(--accent-dark)}
+  .nextbtn.show{display:block}
+
+  /* end */
+  .end h2{margin-top:0}
+  .bigscore{font-size:2.6rem;font-weight:800;color:var(--accent);line-height:1}
+  .endgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:12px;margin:18px 0}
+  .endcell{background:#f7f5ff;border:1px solid var(--line);border-radius:12px;padding:12px;text-align:center}
+  .endcell .v{font-size:1.3rem;font-weight:800;font-variant-numeric:tabular-nums}
+  .endcell .k{font-size:.74rem;color:var(--muted);margin-top:2px}
+  .timetable{margin-top:4px;font-size:.85rem}
+  .timetable .trow{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px dashed var(--line)}
+  .timetable .trow:last-child{border-bottom:none}
+  .timetable .tk{color:var(--muted)}
+  .timetable .tv{font-weight:700;font-variant-numeric:tabular-nums}
+  .review{margin-top:16px}
+  .review h3{font-size:.9rem;margin:18px 0 10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;font-size:.74rem}
+  .rrow{background:#fbfaff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:8px;font-size:.9rem}
+  .rrow .qq{font-weight:700}
+  .rrow .yours{color:var(--bad)}
+  .rrow .right{color:var(--ok)}
+  .rrow .note{color:var(--muted);font-size:.82rem;margin-top:4px}
+  .endseed{
+    margin-top:18px;background:#f7f5ff;border:1px solid var(--line);border-radius:12px;padding:14px;
+    display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:.85rem;
+  }
+  .endseed code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.9rem;font-weight:700;color:var(--accent-dark)}
+  .endseed .copybtn{background:var(--accent);color:#fff;border:none;border-radius:9px;padding:8px 14px;font-size:.82rem;font-weight:700;cursor:pointer}
+  .endseed .copybtn:hover{background:var(--accent-dark)}
+  .again{margin-top:18px;border:none;border-radius:12px;background:var(--accent);color:#fff;font-weight:700;padding:14px 22px;cursor:pointer;font-size:1rem}
+  .again:hover{background:var(--accent-dark)}
+  sub{font-size:.62em}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Quadratic Sign Drill</h1>
+  <p class="sub">Junior Cert Higher Level · watch the signs, not just the numbers</p>
+
+  <!-- SETUP -->
+  <section id="setup" class="panel setup">
+    <h2>1 · Which kinds of questions?</h2>
+    <div class="types" id="types">
+      <button class="type on" data-type="transform">
+        <span class="tick">✓</span>
+        <span><span class="name">Quadratic transforms</span><span class="desc">−3(2x² + b) → expand and keep the signs straight</span></span>
+      </button>
+      <button class="type on" data-type="solve">
+        <span class="tick">✓</span>
+        <span><span class="name">Solve the quadratic</span><span class="desc">(x + p)² = q² → the two roots</span></span>
+      </button>
+      <button class="type on" data-type="bracket">
+        <span class="tick">✓</span>
+        <span><span class="name">Expand the brackets</span><span class="desc">(x + a)(x + b) → middle and constant terms</span></span>
+      </button>
+      <button class="type on" data-type="formula">
+        <span class="tick">✓</span>
+        <span><span class="name">Quadratic root formula</span><span class="desc">plug in and finish the calculation</span></span>
+      </button>
+      <button class="type on" data-type="rootops">
+        <span class="tick">✓</span>
+        <span><span class="name">Root formula transforms</span><span class="desc">work out the inside of √ and the final division</span></span>
+      </button>
+    </div>
+
+    <h2>2 · How many questions?</h2>
+    <div class="modes">
+      <button class="mode" data-n="10"><div class="n">10</div><div class="l">Quick ten</div><div class="d">A warm-up round</div></button>
+      <button class="mode" data-n="30"><div class="n">30</div><div class="l">Half hour</div><div class="d">A solid set</div></button>
+      <button class="mode" data-n="100"><div class="n">100</div><div class="l">The full grilling</div><div class="d">Everything, twice over</div></button>
+    </div>
+    <div class="warn" id="warn">Pick at least one question type to start.</div>
+
+    <div class="seedbar">
+      <label for="seedInput">Seed</label>
+      <input id="seedInput" type="text" spellcheck="false" autocomplete="off" placeholder="e.g. 7QK2MB">
+      <button class="seedbtn" id="seedRoll">🎲 Random</button>
+      <button class="seedbtn" id="seedCopy">Copy link</button>
+      <span class="seednote">Same seed + same question types + same length = identical quiz. Share the link (or the seed) with a friend to play the same round.</span>
+    </div>
+  </section>
+
+  <!-- GAME -->
+  <section id="game" class="panel hidden">
+    <div class="topbar">
+      <div class="stats">
+        <div class="stat">Score <b id="sScore">0</b></div>
+        <div class="stat">Question <b id="sNum">1 / 10</b></div>
+        <div class="stat streak" id="sStreakBox">Streak <b id="sStreak">0</b></div>
+        <div class="stat">Accuracy <b id="sAcc">—</b></div>
+        <div class="stat">Time <b id="sClock" class="ticking">0:00</b></div>
+        <div class="stat">Seed <b id="sSeed" style="font-size:.85rem;font-family:ui-monospace,monospace">—</b></div>
+      </div>
+      <button class="quit" id="quit">✕ Quit</button>
+    </div>
+    <div class="progress"><i id="bar"></i></div>
+
+    <div class="qcard">
+      <div class="qhead">
+        <span class="chip" id="qType">Quadratic transform</span>
+        <span class="qtime" id="qTimer">0.0s</span>
+        <span class="qnum" id="qNum">Question 1 of 10</span>
+      </div>
+      <div class="expr" id="qExpr"></div>
+      <div class="arrow" id="qArrow">↓</div>
+      <div class="prompt" id="qPrompt">Choose the correct simplification</div>
+
+      <div class="hintrow">
+        <button class="hintbtn" id="hintBtn">💡 Hint (−1 point)</button>
+      </div>
+      <div class="hintbox" id="hintBox"></div>
+
+      <div class="choices" id="choices"></div>
+      <div class="feedback" id="feedback"></div>
+      <button class="nextbtn" id="next">Next question →</button>
+    </div>
+  </section>
+
+  <!-- END -->
+  <section id="end" class="panel end hidden">
+    <h2 id="endTitle">Round complete</h2>
+    <div class="bigscore" id="endScore">0 pts</div>
+    <div class="endgrid">
+      <div class="endcell"><div class="v" id="eAcc">—</div><div class="k">Accuracy</div></div>
+      <div class="endcell"><div class="v" id="eStreak">0</div><div class="k">Best streak</div></div>
+      <div class="endcell"><div class="v" id="eDiff">0 / 0</div><div class="k">Difficulty</div></div>
+      <div class="endcell"><div class="v" id="eHints">0</div><div class="k">Hints used</div></div>
+      <div class="endcell"><div class="v" id="eTime">0:00</div><div class="k">Total time</div></div>
+      <div class="endcell"><div class="v" id="eAvg">—</div><div class="k">Avg / question</div></div>
+      <div class="endcell"><div class="v" id="eFast">—</div><div class="k">Fastest correct</div></div>
+      <div class="endcell"><div class="v" id="eSlow">—</div><div class="k">Slowest question</div></div>
+    </div>
+    <div class="timetable" id="timetable"></div>
+    <div class="endseed" id="endSeed">
+      Seed: <code id="endSeedCode">—</code>
+      <button class="copybtn" id="endSeedCopy">Copy link</button>
+      <span style="color:var(--muted)">Send this to a friend — you'll both get the same questions.</span>
+    </div>
+    <div class="review" id="review"></div>
+    <button class="again" id="again">Play another round</button>
+  </section>
+</div>
+
+<script>
+/* ---------- tiny helpers ---------- */
+const $ = id => document.getElementById(id);
+const rnd = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rnd(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const pick = a => a[rnd(0, a.length - 1)];
+const sup = n => `<sup>${n}</sup>`;
+
+/* ---------- seeded RNG (mulberry32) ---------- */
+/* The whole quiz is driven by this single generator, so one seed reproduces
+   the same questions, options and ordering exactly. */
+let _rngState = 1;
+function seedFromString(str) {
+  /* FNV-1a 32-bit hash */
+  let h = 0x811c9dc5;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h >>> 0;
+}
+function seedRng(seedOrString) {
+  let s = typeof seedOrString === 'number' ? seedOrString : seedFromString(String(seedOrString));
+  _rngState = (s >>> 0) || 1;
+}
+function rand() {   /* mulberry32, returns [0,1) */
+  _rngState |= 0; _rngState = (_rngState + 0x6D2B79F5) | 0;
+  let t = Math.imul(_rngState ^ (_rngState >>> 15), 1 | _rngState);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+/* seeded replacements for Math.random-based helpers */
+function sRnd(a, b) { return Math.floor(rand() * (b - a + 1)) + a; }
+function sShuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = sRnd(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function sPick(a) { return a[sRnd(0, a.length - 1)]; }
+
+/* human-friendly seed: 6 chars, no confusing 0/O/1/I */
+const SEED_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+function randomSeed() {
+  let out = '';
+  for (let i = 0; i < 6; i++) out += SEED_ALPHABET[Math.floor(Math.random() * SEED_ALPHABET.length)];
+  return out;
+}
+
+/* clock formatting */
+function fmtClock(ms) {
+  const s = ms / 1000;
+  if (s < 60) return s.toFixed(1) + 's';
+  const m = Math.floor(s / 60), rem = Math.round(s % 60);
+  return `${m}:${String(rem).padStart(2, '0')}`;
+}
+function fmtAvg(ms) {
+  const s = ms / 1000;
+  return s < 60 ? s.toFixed(1) + 's' : fmtClock(ms);
+}
+
+/* ---------- expression helpers ---------- */
+function firstTerm(c, body) {
+  const sign = c < 0 ? '−' : '';
+  const mag = Math.abs(c);
+  return sign + (mag === 1 ? body : mag + body);
+}
+function midTerm(c, body) {
+  if (c === 0) return '';
+  return (c < 0 ? ' − ' : ' + ') + (Math.abs(c) === 1 ? body : Math.abs(c) + body);
+}
+function varTerm(c, x = 'x', p = 2) {
+  const body = p === 1 ? x : x + sup(p);
+  return { c, body };
+}
+function renderSum(terms) {
+  return terms.filter(t => t.c !== 0).map((t, i) => i === 0 ? firstTerm(t.c, t.body) : midTerm(t.c, t.body)).join('') || '0';
+}
+function frac(top, bot) {
+  return `<span class="frac"><span class="top">${top}</span><span class="bot">${bot}</span></span>`;
+}
+const fmtInt = (c) => c < 0 ? '−' + Math.abs(c) : String(c);
+
+/* ---------- Mistake helpers ---------- */
+function magSlip(c) {
+  const cands = [c + 1, c - 1, c * 2, c - 2, c + 2].filter(v => v !== c && v !== 0);
+  return sPick(cands);
+}
+function diffScore(isMultiStep, extra) {
+  let d = 7 + (isMultiStep ? 1 : 0) + sRnd(0, 1) + (extra || 0);
+  return Math.min(10, Math.max(7, d));
+}
+
+/* =========================================================
+   Question builders — all randomness goes through rand()
+   ========================================================= */
+function makeTransform() {
+  const a = sPick([-5, -4, -3, -2, 2, 3, 4, 5]);
+  const xcoef = sPick([1, 2, 3, 4, 5, 6, 2, 3]);
+  const c = sRnd(1, 12);
+  const body = `x${sup(2)}`;
+  const exprClean = `${a < 0 ? '−' : ''}${Math.abs(a)}(${renderSum([{c:xcoef,body},{c,body:''}])})`;
+
+  const corrC = a * xcoef;
+  const corrK = a * c;
+  const correctStr = `${firstTerm(corrC, body)}${midTerm(corrK, '')}`;
+
+  const candidates = [
+    correctStr,
+    `${firstTerm(corrC, body)}${midTerm(-corrK, '')}`,
+    `${firstTerm(-corrC, body)}${midTerm(corrK, '')}`,
+    `${firstTerm(corrC, body)}${midTerm(c, '')}`,
+    `${firstTerm(xcoef, body)}${midTerm(corrK, '')}`,
+    `${firstTerm(corrC, body)}${midTerm(magSlip(corrK), '')}`,
+  ].filter((v, i, arr) => arr.indexOf(v) === i);
+
+  return {
+    label: 'Quadratic transform',
+    expr: exprClean,
+    prompt: 'Choose the correct expansion',
+    correctText: correctStr,
+    wrongsText: candidates.filter(v => v !== correctStr),
+    diff: diffScore(true),
+    hint: `Multiply <b>both</b> parts inside the bracket by ${fmtInt(a)}. Watch the sign on the second term — a negative multiplier flips it.`,
+    math: `Multiply both parts inside the bracket by ${fmtInt(a)}. The x² term becomes ${fmtInt(corrC)}x² and the constant becomes ${fmtInt(corrK)}. The classic slip is a sign error on the second term.`
+  };
+}
+
+function makeSolveSquare() {
+  let p = sRnd(-9, 9); if (p === 0) p = 3;
+  let q = sRnd(1, 9);
+  if (Math.abs(p) === Math.abs(q)) q += 1;
+  const expr = `(x ${p < 0 ? '− ' + Math.abs(p) : '+ ' + p})${sup(2)} = ${q * q}`;
+  const r1 = -p - q, r2 = -p + q;
+  const hi = Math.max(r1, r2), lo = Math.min(r1, r2);
+  const ans = (u, v) => `x = ${Math.max(u, v)}, x = ${Math.min(u, v)}`;
+  const correctStr = ans(hi, lo);
+
+  const candidates = [
+    correctStr,
+    ans(-p + 1, -p - 1),
+    ans(p - q, p + q),
+    ans(hi + 1, lo - 1),
+    ans(hi, lo + 2),
+  ].filter((v, i, arr) => arr.indexOf(v) === i);
+
+  return {
+    label: 'Solve the quadratic',
+    expr,
+    prompt: 'Which pair of roots solves this?',
+    correctText: correctStr,
+    wrongsText: candidates.filter(v => v !== correctStr),
+    diff: diffScore(false),
+    hint: `Square-root both sides: x ${p < 0 ? '− ' + Math.abs(p) : '+ ' + p} = ±${q}. Don't forget the ± and the minus sign on ${fmtInt(-p)}.`,
+    math: `Take the square root of both sides: x ${p < 0 ? '− ' + Math.abs(p) : '+ ' + p} = ±${q}. So x = ${fmtInt(-p)} ± ${q}, giving x = ${lo} and x = ${hi}.`
+  };
+}
+
+function makeExpandBracket() {
+  const a = sRnd(-9, 9) || 2;
+  let b = sRnd(-9, 9) || -3;
+  if (Math.abs(a) === Math.abs(b) && a * b > 0) b = -b;
+  const expr = `(x ${a < 0 ? '− ' + Math.abs(a) : '+ ' + a})(x ${b < 0 ? '− ' + Math.abs(b) : '+ ' + b})`;
+  const mid = a + b, con = a * b;
+  const correctStr = `x${sup(2)}${midTerm(mid, 'x')}${midTerm(con, '')}`;
+
+  const candidates = [
+    correctStr,
+    `x${sup(2)}${midTerm(-mid, 'x')}${midTerm(con, '')}`,
+    `x${sup(2)}${midTerm(mid, 'x')}${midTerm(-con, '')}`,
+    `x${sup(2)}${midTerm(con, 'x')}${midTerm(mid, '')}`,
+    `x${sup(2)}${midTerm(mid + 2, 'x')}${midTerm(con, '')}`,
+  ].filter((v, i, arr) => arr.indexOf(v) === i);
+
+  return {
+    label: 'Expand the brackets',
+    expr,
+    prompt: 'Which expansion is correct?',
+    correctText: correctStr,
+    wrongsText: candidates.filter(v => v !== correctStr),
+    diff: diffScore(true),
+    hint: `Middle term = sum of the constants (${fmtInt(a)} + ${fmtInt(b)} = ${fmtInt(mid)}). Constant = product (${fmtInt(a)} × ${fmtInt(b)} = ${fmtInt(con)}).`,
+    math: `The middle term is the sum (${fmtInt(a)} + ${fmtInt(b)} = ${fmtInt(mid)}) and the constant is the product (${fmtInt(a)} × ${fmtInt(b)} = ${fmtInt(con)}).`
+  };
+}
+
+function makeFormula() {
+  const Dvals = [1, 4, 9, 16, 25, 36, 49, 64, 81, 100, 121, 144];
+  const D = sPick(Dvals);
+  const s = Math.sqrt(D);
+  let a = sPick([1, 1, 2, 3]);
+  let b = sRnd(-12, 12) || 2;
+  if ((b * b - D) % (4 * a) !== 0) b = b + 1;
+  if ((b * b - D) % (4 * a) !== 0) b = b + 1;
+  const cVal = (b * b - D) / (4 * a);
+  if (!Number.isInteger(cVal)) return makeFormula();
+  const r1 = (-b - s) / (2 * a), r2 = (-b + s) / (2 * a);
+  if (!Number.isInteger(r1) || !Number.isInteger(r2) || r1 === r2) return makeFormula();
+
+  const expr = renderSum([
+    varTerm(a, 'x', 2),
+    { c: b, body: 'x' },
+    { c: cVal, body: '' }
+  ]) + ' = 0';
+  const ans = (u, v) => `x = ${Math.max(u, v)}, x = ${Math.min(u, v)}`;
+  const hi = Math.max(r1, r2), lo = Math.min(r1, r2);
+  const correctStr = ans(hi, lo);
+
+  const candidates = [
+    correctStr,
+    ans(hi + 1, lo - 1),
+    ans(-r1, -r2),
+    ans(hi, lo + 2),
+    ans(hi - 1, lo + 1),
+  ].filter((v, i, arr) => arr.indexOf(v) === i);
+
+  return {
+    label: 'Quadratic root formula',
+    expr,
+    prompt: 'Use x = (−b ± √Δ) / 2a — which roots are correct?',
+    correctText: correctStr,
+    wrongsText: candidates.filter(v => v !== correctStr),
+    diff: diffScore(true, 1),
+    hint: `a = ${a}, b = ${fmtInt(b)}, c = ${fmtInt(cVal)}. First work out Δ = b² − 4ac, then take the square root and split into ±.`,
+    math: `Here a = ${a}, b = ${fmtInt(b)}, c = ${fmtInt(cVal)}. Δ = ${b * b} − ${4 * a * cVal} = ${D}, √Δ = ${s}. Then x = (${fmtInt(-b)} ± ${s}) / ${2 * a}, giving ${lo} and ${hi}.`
+  };
+}
+
+function makeRootOps() {
+  const subType = sPick(['disc', 'div', 'full']);
+  if (subType === 'disc') {
+    const a = sRnd(1, 4), b = sRnd(2, 12), c = sRnd(1, 9);
+    const b2 = b * b, fourAC = 4 * a * c;
+    const disc = b2 - fourAC;
+    const expr = `b${sup(2)} − 4ac  with  a = ${a}, b = ${b}, c = ${c}`;
+    const correctStr = `${b2} − ${fourAC} = ${disc}`;
+
+    const cands = [
+      correctStr,
+      `${b2} + ${fourAC} = ${b2 + fourAC}`,
+      `${b} − ${fourAC} = ${b - fourAC}`,
+      `${b2} − ${4 * a * c - 4} = ${b2 - (4 * a * c - 4)}`,
+      `${b2} − ${fourAC} = ${disc + 2}`,
+      `${b2} − ${fourAC} = ${disc - 2}`,
+    ].filter((v, i, arr) => arr.indexOf(v) === i);
+
+    return {
+      label: 'Root formula — discriminant',
+      expr,
+      prompt: 'Substitute and evaluate the discriminant b² − 4ac',
+      correctText: correctStr,
+      wrongsText: cands.filter(v => v !== correctStr),
+      diff: diffScore(true),
+      hint: `Substitute carefully: b² = ${b}² = ${b2}, and 4ac = 4 × ${a} × ${c} = ${fourAC}. Then subtract.`,
+      math: `b² = ${b2} and 4ac = 4 × ${a} × ${c} = ${fourAC}, so b² − 4ac = ${b2} − ${fourAC} = ${disc}.`
+    };
+  }
+
+  if (subType === 'div') {
+    const Dvals = [1, 4, 9, 16, 25, 36, 49, 64, 81, 100, 121, 144];
+    const D = sPick(Dvals);
+    const s = Math.sqrt(D);
+    let a = sPick([1, 1, 2, 3]);
+    let b = sRnd(-12, 12) || 2;
+    if ((b * b - D) % (4 * a) !== 0) b = b + 1;
+    if ((b * b - D) % (4 * a) !== 0) b = b + 1;
+    const cVal = (b * b - D) / (4 * a);
+    if (!Number.isInteger(cVal)) return makeRootOps();
+    const r1 = (-b - s) / (2 * a), r2 = (-b + s) / (2 * a);
+    if (!Number.isInteger(r1) || !Number.isInteger(r2) || r1 === r2) return makeRootOps();
+
+    const expr = frac(`${fmtInt(-b)} ± √${D}`, `${2 * a}`);
+    const hi = Math.max(r1, r2), lo = Math.min(r1, r2);
+    const correctStr = `x = ${hi} or x = ${lo}`;
+    const ans = (u, v) => `x = ${Math.max(u, v)} or x = ${Math.min(u, v)}`;
+
+    const cands = [
+      correctStr,
+      ans(hi + 1, lo - 1),
+      ans(-r1, -r2),
+      ans(hi, lo + 1),
+      ans(hi - 1, lo),
+      `x = ${fmtInt(-b)} or x = ${fmtInt(s)}`,
+    ].filter((v, i, arr) => arr.indexOf(v) === i);
+
+    return {
+      label: 'Root formula — final division',
+      expr,
+      prompt: 'Work out both values this expression can take',
+      correctText: correctStr,
+      wrongsText: cands.filter(v => v !== correctStr),
+      diff: diffScore(true),
+      hint: `√${D} = ${s}. Split the ±: (${fmtInt(-b)} + ${s}) / ${2 * a} and (${fmtInt(-b)} − ${s}) / ${2 * a}.`,
+      math: `√${D} = ${s}. So the two values are (${fmtInt(-b)} + ${s}) / ${2 * a} = ${hi} and (${fmtInt(-b)} − ${s}) / ${2 * a} = ${lo}.`
+    };
+  }
+
+  const a = sRnd(1, 3), b = sRnd(-9, 9) || 4, c = sRnd(1, 8);
+  const b2 = b * b, fourAC = 4 * a * c, disc = b2 - fourAC;
+  const expr = `${a === 1 ? '' : a}x${sup(2)} ${b < 0 ? '− ' + Math.abs(b) : '+ ' + b}x ${c < 0 ? '− ' + Math.abs(c) : '+ ' + c} = 0`;
+  const correctStr = `Δ = ${disc}`;
+  const cands = [
+    correctStr,
+    `Δ = ${b2 + fourAC}`,
+    `Δ = ${b2 - 4 * a * c + 4}`,
+    `Δ = ${Math.abs(b) - fourAC}`,
+    `Δ = ${disc - 2}`,
+  ].filter((v, i, arr) => arr.indexOf(v) === i);
+
+  return {
+    label: 'Root formula — discriminant',
+    expr: expr + '   → find Δ',
+    prompt: 'What is the discriminant b² − 4ac?',
+    correctText: correctStr,
+    wrongsText: cands.filter(v => v !== correctStr),
+    diff: diffScore(true),
+    hint: `a = ${a}, b = ${b}, c = ${c}. Δ = b² − 4ac = ${b2} − ${fourAC}.`,
+    math: `Δ = b² − 4ac = ${b}² − 4 × ${a} × ${c} = ${b2} − ${fourAC} = ${disc}.`
+  };
+}
+
+const BUILDERS = {
+  transform: makeTransform,
+  solve: makeSolveSquare,
+  bracket: makeExpandBracket,
+  formula: makeFormula,
+  rootops: makeRootOps,
+};
+
+function buildChoices(q) {
+  const list = [];
+  list.push({ text: q.correctText, correct: true });
+  const seen = new Set([q.correctText]);
+  (q.wrongsText || []).forEach(t => {
+    if (t && !seen.has(t)) { list.push({ text: t, correct: false }); seen.add(t); }
+  });
+  let guard = 0;
+  while (list.length < 5 && guard < 60) {
+    guard++;
+    const base = list[sRnd(0, list.length - 1)].text;
+    const nudged = nudge(base);
+    if (nudged && !seen.has(nudged)) { list.push({ text: nudged, correct: false }); seen.add(nudged); }
+  }
+  return sShuffle(list.slice(0, 5));
+}
+
+function nudge(str) {
+  const m = str.match(/(-?\d+)/);
+  if (!m) return null;
+  const num = parseInt(m[1], 10);
+  const delta = sPick([1, -1, 2, -2]);
+  let nn = num + delta;
+  if (nn === num) nn = num + 1;
+  return str.replace(/(-?\d+)/, String(nn));
+}
+
+/* ---------- game state ---------- */
+let state = {
+  total: 10, i: 0, score: 0, diffPossible: 0, streak: 0, bestStreak: 0,
+  answered: 0, correctCount: 0, hintsUsed: 0,
+  history: [], current: null, selectedTypes: [],
+  seed: '', roundStart: 0, questionStart: 0, elapsedBeforePause: 0,
+  clockTimer: null, qTimerTimer: null
+};
+
+function newQuestion() {
+  const t = sPick(state.selectedTypes);
+  let q = BUILDERS[t]();
+  q.choices = buildChoices(q);
+  q.diff = q.diff || 7;
+  q.hintUsed = false;
+  return q;
+}
+
+function startGame(n, seedStr) {
+  state.total = n; state.i = 0; state.score = 0; state.diffPossible = 0;
+  state.streak = 0; state.bestStreak = 0; state.answered = 0;
+  state.correctCount = 0; state.hintsUsed = 0; state.history = []; state.current = null;
+  state.seed = seedStr;
+  seedRng(seedStr);          /* deterministic from here on */
+  $('sSeed').textContent = seedStr;
+
+  $('setup').classList.add('hidden');
+  $('end').classList.add('hidden');
+  $('game').classList.remove('hidden');
+
+  state.roundStart = performance.now();
+  state.elapsedBeforePause = 0;
+  startClock();
+  renderQuestion();
+}
+
+/* --- clocks --- */
+function startClock() {
+  stopClock();
+  state.clockTimer = setInterval(() => {
+    const el = state.elapsedBeforePause + (performance.now() - state.roundStart);
+    $('sClock').textContent = fmtClock(el);
+  }, 250);
+}
+function stopClock() {
+  if (state.clockTimer) { clearInterval(state.clockTimer); state.clockTimer = null; }
+  if (state.qTimerTimer) { clearInterval(state.qTimerTimer); state.qTimerTimer = null; }
+}
+function pauseClock() {
+  state.elapsedBeforePause += performance.now() - state.roundStart;
+  if (state.clockTimer) { clearInterval(state.clockTimer); state.clockTimer = null; }
+}
+function resumeClock() {
+  state.roundStart = performance.now();
+  startClock();
+}
+function startQTimer() {
+  state.questionStart = performance.now();
+  if (state.qTimerTimer) clearInterval(state.qTimerTimer);
+  state.qTimerTimer = setInterval(() => {
+    $('qTimer').textContent = ((performance.now() - state.questionStart) / 1000).toFixed(1) + 's';
+  }, 100);
+}
+function stopQTimer() {
+  if (state.qTimerTimer) { clearInterval(state.qTimerTimer); state.qTimerTimer = null; }
+  return performance.now() - state.questionStart;
+}
+
+function renderQuestion() {
+  if (state.i >= state.total) return endGame();
+  const q = newQuestion();
+  state.current = q;
+
+  $('qType').textContent = q.label;
+  $('qNum').textContent = `Question ${state.i + 1} of ${state.total}`;
+  $('qExpr').innerHTML = q.expr;
+  $('qPrompt').textContent = q.prompt;
+
+  const box = $('choices');
+  box.innerHTML = '';
+  q.choices.forEach((c, idx) => {
+    const btn = document.createElement('button');
+    btn.className = 'choice';
+    btn.innerHTML = `<span class="key">${'ABCDE'[idx]}</span><span class="ctext">${c.text}</span>`;
+    btn.addEventListener('click', () => answer(idx));
+    box.appendChild(btn);
+  });
+
+  $('hintBox').className = 'hintbox';
+  $('hintBox').innerHTML = '';
+  const hb = $('hintBtn');
+  hb.disabled = false;
+  hb.textContent = '💡 Hint (−1 point)';
+
+  $('feedback').className = 'feedback';
+  $('feedback').innerHTML = '';
+  $('next').classList.remove('show');
+  startQTimer();
+  updateStats();
+}
+
+function answer(idx) {
+  const q = state.current;
+  if (!q) return;
+  const box = $('choices');
+  const buttons = [...box.querySelectorAll('.choice')];
+  const chosen = q.choices[idx];
+  const isCorrect = chosen.correct;
+  const qMs = stopQTimer();
+
+  buttons.forEach((b, i) => {
+    b.disabled = true;
+    if (q.choices[i].correct) b.classList.add('correct');
+    if (i === idx && !isCorrect) b.classList.add('wrong');
+  });
+
+  state.answered++;
+  state.diffPossible += q.diff;
+  const pts = Math.max(0, q.diff - (q.hintUsed ? 1 : 0));
+  if (isCorrect) state.score += pts;
+
+  if (isCorrect) {
+    state.correctCount++;
+    state.streak++;
+    state.bestStreak = Math.max(state.bestStreak, state.streak);
+    $('feedback').className = 'feedback good show';
+    $('feedback').innerHTML = `<b>Correct ✔ (+${pts} pts${q.hintUsed ? ' · hint used' : ''} · ${fmtClock(qMs)})</b><div class="why">${q.math || ''}</div>`;
+  } else {
+    state.streak = 0;
+    const correctText = q.choices.find(c => c.correct).text;
+    $('feedback').className = 'feedback oops show';
+    $('feedback').innerHTML = `<b>Not quite ✘ (${fmtClock(qMs)})</b><div class="why"><b>Correct answer:</b> ${correctText}<br>${q.math || ''}</div>`;
+  }
+
+  state.history.push({
+    expr: q.expr, label: q.label, chosen: chosen.text,
+    correct: q.choices.find(c => c.correct).text,
+    isCorrect, diff: q.diff, pts: isCorrect ? pts : 0,
+    math: q.math || '', hintUsed: q.hintUsed, ms: qMs, n: state.answered
+  });
+
+  $('hintBtn').disabled = true;
+  pauseClock();
+  updateStats();
+  $('next').classList.add('show');
+}
+
+$('hintBtn').addEventListener('click', () => {
+  const q = state.current;
+  if (!q || q.hintUsed) return;
+  q.hintUsed = true;
+  state.hintsUsed++;
+  $('hintBox').className = 'hintbox show';
+  $('hintBox').innerHTML = `<div class="note" style="margin-bottom:6px">Hint</div>${q.hint}`;
+  const hb = $('hintBtn');
+  hb.disabled = true;
+  hb.textContent = '💡 Hint used (−1 point)';
+});
+
+$('next').addEventListener('click', () => {
+  state.i++;
+  resumeClock();
+  renderQuestion();
+});
+
+function updateStats() {
+  $('sScore').textContent = state.score;
+  $('sNum').textContent = `${Math.min(state.i + 1, state.total)} / ${state.total}`;
+  $('sStreak').textContent = state.streak;
+  $('sStreakBox').classList.toggle('hot', state.streak >= 3);
+  const acc = state.answered ? Math.round(100 * state.correctCount / state.answered) : null;
+  $('sAcc').textContent = acc === null ? '—' : acc + '%';
+  $('bar').style.width = (100 * state.i / state.total) + '%';
+}
+
+$('quit').addEventListener('click', () => {
+  if (confirm('Quit this round and see your results?')) endGame(true);
+});
+
+function endGame(early) {
+  if (early && state.i < state.total) state.total = state.i + 1;
+  stopClock();
+  const totalTime = state.elapsedBeforePause +
+    (state.current && performance.now() > state.roundStart ? performance.now() - state.roundStart : 0);
+  state.roundStart = Infinity;
+
+  $('game').classList.add('hidden');
+  $('end').classList.remove('hidden');
+
+  const acc = state.answered ? Math.round(100 * state.correctCount / state.answered) : 0;
+  $('endScore').textContent = `${state.score} pts`;
+  $('eAcc').textContent = acc + '%';
+  $('eStreak').textContent = state.bestStreak;
+  $('eDiff').textContent = `${state.score} / ${state.diffPossible}`;
+  $('eHints').textContent = state.hintsUsed;
+  $('eTime').textContent = fmtClock(totalTime);
+  $('eAvg').textContent = state.answered ? fmtAvg(totalTime / state.answered) : '—';
+
+  const correctTimes = state.history.filter(h => h.isCorrect).map(h => h.ms);
+  $('eFast').textContent = correctTimes.length ? fmtAvg(Math.min(...correctTimes)) : '—';
+  const allTimes = state.history.map(h => h.ms);
+  $('eSlow').textContent = allTimes.length ? fmtAvg(Math.max(...allTimes)) : '—';
+
+  /* seed + link */
+  $('endSeedCode').textContent = state.seed;
+  const shareUrl = buildShareUrl(state.seed, state.selectedTypes, state.total);
+  $('endSeedCopy').onclick = () => copyText(shareUrl, $('endSeedCopy'));
+
+  /* timing table */
+  const tt = $('timetable');
+  const sorted = [...state.history].sort((a, b) => b.ms - a.ms);
+  const slowest = sorted[0], fastest = sorted[sorted.length - 1];
+  tt.innerHTML = `
+    <div class="trow"><span class="tk">Time spent thinking (excludes reading feedback)</span><span class="tv">${fmtClock(totalTime)}</span></div>
+    ${fastest && fastest.isCorrect ? `<div class="trow"><span class="tk">Quickest correct answer</span><span class="tv">${fmtAvg(fastest.ms)} — Q${fastest.n}</span></div>` : ''}
+    ${slowest ? `<div class="trow"><span class="tk">Longest question</span><span class="tv">${fmtAvg(slowest.ms)} — Q${slowest.n}${slowest.isCorrect ? '' : ' · wrong'}</span></div>` : ''}
+    ${state.answered > 3 ? `<div class="trow"><span class="tk">Second half vs first half</span><span class="tv">${secondHalfDelta()}</span></div>` : ''}
+  `;
+
+  let title = 'Round complete';
+  if (acc === 100) title = 'Flawless — signs locked in 🔒';
+  else if (acc >= 80) title = 'Strong round — almost no sign slips';
+  else if (acc >= 50) title = 'Decent — watch those signs';
+  else title = 'Signs are working against you — review below';
+  $('endTitle').textContent = title;
+
+  const rev = $('review');
+  const wrongs = state.history.filter(h => !h.isCorrect);
+  if (!wrongs.length) {
+    rev.innerHTML = `<h3>Nothing to review</h3><p style="color:var(--muted);font-size:.9rem">Every answer was right. Try a longer round.</p>`;
+  } else {
+    rev.innerHTML = `<h3>Answers to review</h3>` + wrongs.map(h => `
+      <div class="rrow">
+        <div class="qq">${h.expr}</div>
+        <div class="yours">Your answer: ${h.chosen} (${fmtAvg(h.ms)})</div>
+        <div class="right">Correct: ${h.correct}</div>
+        <div class="note">${h.label} · difficulty ${h.diff}${h.hintUsed ? ' · hint used' : ''}</div>
+      </div>`).join('');
+  }
+
+  function secondHalfDelta() {
+    const half = Math.floor(state.history.length / 2);
+    if (half < 2) return '—';
+    const avg = arr => arr.reduce((s, h) => s + h.ms, 0) / arr.length;
+    const first = avg(state.history.slice(0, half));
+    const second = avg(state.history.slice(half));
+    const pct = Math.round(100 * (second - first) / first);
+    return `${fmtAvg(first)} → ${fmtAvg(second)} (${pct >= 0 ? '+' : ''}${pct}%)`;
+  }
+}
+
+$('again').addEventListener('click', () => {
+  $('end').classList.add('hidden');
+  $('setup').classList.remove('hidden');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+});
+
+/* ---------- seed sharing ---------- */
+function buildShareUrl(seed, types, n) {
+  const base = location.href.split('?')[0].split('#')[0];
+  const params = new URLSearchParams();
+  params.set('seed', seed);
+  params.set('n', n);
+  params.set('types', types.join(','));
+  return base + '?' + params.toString();
+}
+function copyText(text, btn) {
+  const done = () => { const old = btn.textContent; btn.textContent = 'Copied ✓'; setTimeout(() => btn.textContent = old, 1400); };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
+  } else fallbackCopy(text, done);
+}
+function fallbackCopy(text, done) {
+  const ta = document.createElement('textarea');
+  ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); } catch (e) {}
+  document.body.removeChild(ta); done();
+}
+
+/* ---------- setup: type toggles + mode buttons ---------- */
+const typeBtns = [...document.querySelectorAll('.type')];
+function refreshModeState() {
+  const chosen = typeBtns.filter(b => b.classList.contains('on')).map(b => b.dataset.type);
+  state.selectedTypes = chosen;
+  const none = chosen.length === 0;
+  $('warn').classList.toggle('show', none);
+  document.querySelectorAll('.mode').forEach(m => m.disabled = none);
+}
+typeBtns.forEach(btn => {
+  btn.addEventListener('click', () => {
+    btn.classList.toggle('on');
+    btn.querySelector('.tick').textContent = btn.classList.contains('on') ? '✓' : '';
+    refreshModeState();
+  });
+});
+
+document.querySelectorAll('.mode').forEach(btn => {
+  btn.addEventListener('click', () => {
+    if (state.selectedTypes.length === 0) return;
+    let seed = $('seedInput').value.trim();
+    if (!seed) { seed = randomSeed(); $('seedInput').value = seed; }
+    startGame(parseInt(btn.dataset.n, 10), seed);
+  });
+});
+
+$('seedRoll').addEventListener('click', () => {
+  $('seedInput').value = randomSeed();
+});
+$('seedCopy').addEventListener('click', () => {
+  let seed = $('seedInput').value.trim();
+  if (!seed) { seed = randomSeed(); $('seedInput').value = seed; }
+  const n = 10; // default preview length; user can still change
+  const types = typeBtns.filter(b => b.classList.contains('on')).map(b => b.dataset.type);
+  copyText(buildShareUrl(seed, types, n), $('seedCopy'));
+});
+
+/* ---------- read query params on load ---------- */
+(function initFromQuery() {
+  const params = new URLSearchParams(location.search);
+  const seed = params.get('seed');
+  const n = parseInt(params.get('n'), 10);
+  const types = params.get('types');
+  if (types) {
+    const wanted = new Set(types.split(',').map(s => s.trim()).filter(Boolean));
+    typeBtns.forEach(b => {
+      const on = wanted.has(b.dataset.type);
+      b.classList.toggle('on', on);
+      b.querySelector('.tick').textContent = on ? '✓' : '';
+    });
+  }
+  refreshModeState();
+  if (seed) $('seedInput').value = seed;
+  if (seed && Number.isFinite(n) && n > 0) {
+    /* friend opened a shared link: jump straight in */
+    startGame(n, seed);
+  }
+})();
+</script>
+</body>
+</html>
