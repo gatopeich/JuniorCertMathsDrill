@@ -159,6 +159,8 @@
   .endseed code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.9rem;font-weight:700;color:var(--accent-dark)}
   .endseed .copybtn{background:var(--accent);color:#fff;border:none;border-radius:9px;padding:8px 14px;font-size:.82rem;font-weight:700;cursor:pointer}
   .endseed .copybtn:hover{background:var(--accent-dark)}
+  .endseed .sharebtn{background:#fff;color:var(--accent-dark);border:1px solid var(--line);border-radius:9px;padding:8px 14px;font-size:.82rem;font-weight:700;cursor:pointer}
+  .endseed .sharebtn:hover{border-color:var(--accent);background:#f7f4ff}
   .again{margin-top:18px;border:none;border-radius:12px;background:var(--accent);color:#fff;font-weight:700;padding:14px 22px;cursor:pointer;font-size:1rem}
   .again:hover{background:var(--accent-dark)}
   sub{font-size:.62em}
@@ -267,7 +269,8 @@
     <div class="endseed" id="endSeed">
       Seed: <code id="endSeedCode">—</code>
       <button class="copybtn" id="endSeedCopy">Copy link</button>
-      <span style="color:var(--muted)">Send this to a friend — you'll both get the same questions.</span>
+      <button class="sharebtn" id="shareResults">Share results</button>
+      <span style="color:var(--muted)">Share your score or invite someone to try the same questions.</span>
     </div>
     <div class="review" id="review"></div>
     <button class="again" id="again">Play another round</button>
@@ -631,7 +634,8 @@ let state = {
   answered: 0, correctCount: 0, hintsUsed: 0,
   history: [], current: null, selectedTypes: [],
   seed: '', roundStart: 0, questionStart: 0, elapsedBeforePause: 0,
-  clockTimer: null, qTimerTimer: null
+  clockTimer: null, qTimerTimer: null, completed: false, suppressUrl: false,
+  lastUrlSecond: -1
 };
 
 function newQuestion() {
@@ -643,11 +647,12 @@ function newQuestion() {
   return q;
 }
 
-function startGame(n, seedStr) {
+function startGame(n, seedStr, updateUrl = true) {
   state.total = n; state.i = 0; state.score = 0; state.diffPossible = 0;
   state.streak = 0; state.bestStreak = 0; state.answered = 0;
   state.correctCount = 0; state.hintsUsed = 0; state.history = []; state.current = null;
-  state.seed = seedStr;
+  state.seed = seedStr; state.completed = false;
+  state.lastUrlSecond = -1;
   seedRng(seedStr);          /* deterministic from here on */
   $('sSeed').textContent = seedStr;
 
@@ -659,6 +664,7 @@ function startGame(n, seedStr) {
   state.elapsedBeforePause = 0;
   startClock();
   renderQuestion();
+  if (updateUrl) updateProgressUrl();
 }
 
 /* --- clocks --- */
@@ -667,6 +673,11 @@ function startClock() {
   state.clockTimer = setInterval(() => {
     const el = state.elapsedBeforePause + (performance.now() - state.roundStart);
     $('sClock').textContent = fmtClock(el);
+    const second = Math.floor(el / 1000);
+    if (second !== state.lastUrlSecond) {
+      state.lastUrlSecond = second;
+      updateProgressUrl();
+    }
   }, 250);
 }
 function stopClock() {
@@ -724,16 +735,18 @@ function renderQuestion() {
   $('next').classList.remove('show');
   startQTimer();
   updateStats();
+  updateProgressUrl();
 }
 
-function answer(idx) {
+function answer(idx, elapsedOverride) {
   const q = state.current;
   if (!q) return;
   const box = $('choices');
   const buttons = [...box.querySelectorAll('.choice')];
   const chosen = q.choices[idx];
   const isCorrect = chosen.correct;
-  const qMs = stopQTimer();
+  const measuredMs = stopQTimer();
+  const qMs = Number.isFinite(elapsedOverride) ? elapsedOverride : measuredMs;
 
   buttons.forEach((b, i) => {
     b.disabled = true;
@@ -763,16 +776,17 @@ function answer(idx) {
     expr: q.expr, label: q.label, chosen: chosen.text,
     correct: q.choices.find(c => c.correct).text,
     isCorrect, diff: q.diff, pts: isCorrect ? pts : 0,
-    math: q.math || '', hintUsed: q.hintUsed, ms: qMs, n: state.answered
+    math: q.math || '', hintUsed: q.hintUsed, ms: qMs, choiceIndex: idx, n: state.answered
   });
 
   $('hintBtn').disabled = true;
   pauseClock();
   updateStats();
   $('next').classList.add('show');
+  updateProgressUrl();
 }
 
-$('hintBtn').addEventListener('click', () => {
+function useHint() {
   const q = state.current;
   if (!q || q.hintUsed) return;
   q.hintUsed = true;
@@ -782,13 +796,17 @@ $('hintBtn').addEventListener('click', () => {
   const hb = $('hintBtn');
   hb.disabled = true;
   hb.textContent = '💡 Hint used (−1 point)';
-});
+  updateProgressUrl();
+}
+$('hintBtn').addEventListener('click', useHint);
 
-$('next').addEventListener('click', () => {
+function advanceQuestion() {
+  if (state.completed) return;
   state.i++;
   resumeClock();
   renderQuestion();
-});
+}
+$('next').addEventListener('click', advanceQuestion);
 
 function updateStats() {
   $('sScore').textContent = state.score;
@@ -801,15 +819,16 @@ function updateStats() {
 }
 
 $('quit').addEventListener('click', () => {
-  if (confirm('Quit this round and see your results?')) endGame(true);
+  if (confirm('Quit this round and see your results?')) endGame();
 });
 
-function endGame(early) {
-  if (early && state.i < state.total) state.total = state.i + 1;
+function endGame() {
+  if (state.completed) return;
+  const totalTime = elapsedMs();
   stopClock();
-  const totalTime = state.elapsedBeforePause +
-    (state.current && performance.now() > state.roundStart ? performance.now() - state.roundStart : 0);
+  state.elapsedBeforePause = totalTime;
   state.roundStart = Infinity;
+  state.completed = true;
 
   $('game').classList.add('hidden');
   $('end').classList.remove('hidden');
@@ -832,6 +851,7 @@ function endGame(early) {
   $('endSeedCode').textContent = state.seed;
   const shareUrl = buildShareUrl(state.seed, state.selectedTypes, state.total);
   $('endSeedCopy').onclick = () => copyText(shareUrl, $('endSeedCopy'));
+  $('shareResults').onclick = () => shareResults(shareUrl);
 
   /* timing table */
   const tt = $('timetable');
@@ -874,11 +894,13 @@ function endGame(early) {
     const pct = Math.round(100 * (second - first) / first);
     return `${fmtAvg(first)} → ${fmtAvg(second)} (${pct >= 0 ? '+' : ''}${pct}%)`;
   }
+  updateProgressUrl();
 }
 
 $('again').addEventListener('click', () => {
   $('end').classList.add('hidden');
   $('setup').classList.remove('hidden');
+  updateSetupUrl();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 });
 
@@ -890,6 +912,54 @@ function buildShareUrl(seed, types, n) {
   params.set('n', n);
   params.set('types', types.join(','));
   return base + '?' + params.toString();
+}
+function pageUrl() {
+  return location.href.split('?')[0].split('#')[0];
+}
+function elapsedMs() {
+  return state.elapsedBeforePause +
+    (state.clockTimer ? Math.max(0, performance.now() - state.roundStart) : 0);
+}
+function updateProgressUrl() {
+  if (state.suppressUrl) return;
+  const params = new URLSearchParams();
+  params.set('seed', state.seed || $('seedInput').value.trim());
+  params.set('n', state.total);
+  params.set('types', state.selectedTypes.join(','));
+  params.set('p', Math.min(state.i, state.total - 1));
+  if (state.history.length) {
+    params.set('a', state.history.map(h =>
+      `${h.choiceIndex}${h.hintUsed ? 'h' : ''}.${Math.round(h.ms).toString(36)}`
+    ).join(','));
+  }
+  if (state.current && state.current.hintUsed && state.history.length === state.i) params.set('h', '1');
+  params.set('t', String(Math.round(elapsedMs())));
+  if (state.completed) params.set('done', '1');
+  history.replaceState(null, '', `${pageUrl()}?${params}`);
+}
+function updateSetupUrl() {
+  const params = new URLSearchParams();
+  const seed = $('seedInput').value.trim();
+  if (seed) params.set('seed', seed);
+  params.set('n', '10');
+  params.set('types', state.selectedTypes.join(','));
+  history.replaceState(null, '', `${pageUrl()}?${params}`);
+}
+async function shareResults(url) {
+  const accuracy = state.answered
+    ? Math.round(100 * state.correctCount / state.answered)
+    : 0;
+  const summary = `I scored ${state.score} points with ${accuracy}% accuracy (${state.correctCount}/${state.answered} correct) in a ${state.total}-question Quadratic Sign Drill.`;
+  const text = `${summary}\nTry the same quiz: ${url}`;
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: 'Quadratic Sign Drill results', text });
+    } catch (error) {
+      if (error.name !== 'AbortError') copyText(text, $('shareResults'));
+    }
+  } else {
+    copyText(text, $('shareResults'));
+  }
 }
 function copyText(text, btn) {
   const done = () => { const old = btn.textContent; btn.textContent = 'Copied ✓'; setTimeout(() => btn.textContent = old, 1400); };
@@ -919,6 +989,7 @@ typeBtns.forEach(btn => {
     btn.classList.toggle('on');
     btn.querySelector('.tick').textContent = btn.classList.contains('on') ? '✓' : '';
     refreshModeState();
+    updateSetupUrl();
   });
 });
 
@@ -933,10 +1004,13 @@ document.querySelectorAll('.mode').forEach(btn => {
 
 $('seedRoll').addEventListener('click', () => {
   $('seedInput').value = randomSeed();
+  updateSetupUrl();
 });
+$('seedInput').addEventListener('input', updateSetupUrl);
 $('seedCopy').addEventListener('click', () => {
   let seed = $('seedInput').value.trim();
   if (!seed) { seed = randomSeed(); $('seedInput').value = seed; }
+  updateSetupUrl();
   const n = 10; // default preview length; user can still change
   const types = typeBtns.filter(b => b.classList.contains('on')).map(b => b.dataset.type);
   copyText(buildShareUrl(seed, types, n), $('seedCopy'));
@@ -959,8 +1033,43 @@ $('seedCopy').addEventListener('click', () => {
   refreshModeState();
   if (seed) $('seedInput').value = seed;
   if (seed && Number.isFinite(n) && n > 0) {
-    /* friend opened a shared link: jump straight in */
-    startGame(n, seed);
+    const answers = (params.get('a') || '').split(',').filter(Boolean).map(token => {
+      const match = token.match(/^([0-4])h?\.([0-9a-z]+)$/i);
+      return match && {
+        choice: Number(match[1]),
+        hint: token[1] === 'h',
+        ms: parseInt(match[2], 36)
+      };
+    }).filter(Boolean);
+    const done = params.get('done') === '1';
+    const elapsed = Math.max(0, parseInt(params.get('t'), 10) || 0);
+    const position = Math.min(n - 1, Math.max(0, parseInt(params.get('p'), 10) || 0));
+    state.suppressUrl = true;
+    startGame(n, seed, false);
+    for (let i = 0; i < answers.length && state.i < state.total; i++) {
+      const saved = answers[i];
+      if (saved.hint) useHint();
+      if (saved.choice >= state.current.choices.length) break;
+      answer(saved.choice, Number.isFinite(saved.ms) ? saved.ms : 0);
+      if (i < answers.length - 1) advanceQuestion();
+    }
+    while (state.i < position) advanceQuestion();
+    state.elapsedBeforePause = elapsed;
+    state.roundStart = performance.now();
+    if (done) state.roundStart = Infinity;
+    if (done) {
+      if (answers.length >= state.total) advanceQuestion();
+      else endGame();
+    } else if (params.get('h') === '1') {
+      useHint();
+    }
+    if (!done && state.clockTimer) {
+      startClock();
+    }
+    state.suppressUrl = false;
+    updateProgressUrl();
+  } else {
+    updateSetupUrl();
   }
 })();
 </script>
