@@ -188,6 +188,10 @@
         <span class="tick">✓</span>
         <span><span class="name">Expand the brackets</span><span class="desc">(x + a)(x + b) → middle and constant terms</span></span>
       </button>
+      <button class="type on" data-type="factor">
+        <span class="tick">✓</span>
+        <span><span class="name">Factorise the quadratic</span><span class="desc">x² + bx + c → find the two factors</span></span>
+      </button>
       <button class="type on" data-type="formula">
         <span class="tick">✓</span>
         <span><span class="name">Quadratic root formula</span><span class="desc">plug in and finish the calculation</span></span>
@@ -458,6 +462,42 @@ function makeExpandBracket() {
   };
 }
 
+function makeFactoriseQuadratic() {
+  const factorPairs = [];
+  for (let a = -9; a <= 9; a++) {
+    for (let b = -9; b <= 9; b++) {
+      if (a !== 0 && b !== 0 && a + b !== 0) factorPairs.push([a, b]);
+    }
+  }
+  const [a, b] = sPick(factorPairs);
+  const mid = a + b, con = a * b;
+  const expr = renderSum([
+    { c: 1, body: `x${sup(2)}` },
+    { c: mid, body: 'x' }
+  ]) + (con < 0 ? ' − ' : ' + ') + Math.abs(con);
+  const factorPair = (x, y) => `(x ${x < 0 ? '− ' + Math.abs(x) : '+ ' + x})(x ${y < 0 ? '− ' + Math.abs(y) : '+ ' + y})`;
+  const correctStr = factorPair(a, b);
+  const pairs = [];
+  for (let x = -9; x <= 9; x++) {
+    for (let y = x; y <= 9; y++) {
+      if (x === 0 || y === 0 || (x === a && y === b) || (x === b && y === a)) continue;
+      pairs.push(factorPair(x, y));
+    }
+  }
+  const wrongs = sShuffle([...new Set(pairs)]).slice(0, 4);
+
+  return {
+    label: 'Factorise the quadratic',
+    expr,
+    prompt: 'Which pair of brackets multiplies to this quadratic?',
+    correctText: correctStr,
+    wrongsText: wrongs,
+    diff: diffScore(true),
+    hint: `Find two numbers that add to ${fmtInt(mid)} and multiply to ${fmtInt(con)}. They are ${fmtInt(a)} and ${fmtInt(b)}.`,
+    math: `${fmtInt(a)} + ${fmtInt(b)} = ${fmtInt(mid)} and ${fmtInt(a)} × ${fmtInt(b)} = ${fmtInt(con)}, so the factorisation is ${correctStr}.`
+  };
+}
+
 function makeFormula() {
   const Dvals = [1, 4, 9, 16, 25, 36, 49, 64, 81, 100, 121, 144];
   const D = sPick(Dvals);
@@ -597,6 +637,7 @@ const BUILDERS = {
   transform: makeTransform,
   solve: makeSolveSquare,
   bracket: makeExpandBracket,
+  factor: makeFactoriseQuadratic,
   formula: makeFormula,
   rootops: makeRootOps,
 };
