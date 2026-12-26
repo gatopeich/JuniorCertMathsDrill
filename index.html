@@ -913,6 +913,8 @@ function buildShareUrl(seed, types, n) {
   return base + '?' + params.toString();
 }
 function encodeSeed(seed, types) {
+  const allTypes = typeBtns.map(btn => btn.dataset.type);
+  if (types.length === allTypes.length && allTypes.every(type => types.includes(type))) return seed;
   return `${seed}~${types.join(',')}`;
 }
 function decodeSeed(value) {
@@ -952,7 +954,8 @@ function updateProgressUrl() {
 function updateSetupUrl() {
   const params = new URLSearchParams();
   const seed = $('seedInput').value.trim();
-  params.set('seed', encodeSeed(seed, state.selectedTypes));
+  const encodedSeed = encodeSeed(seed, state.selectedTypes);
+  if (encodedSeed) params.set('seed', encodedSeed);
   params.set('n', '10');
   history.replaceState(null, '', `${pageUrl()}?${params}`);
 }
